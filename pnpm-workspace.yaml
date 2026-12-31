@@ -1,0 +1,4 @@
+minimumReleaseAgeExclude:
+  - '@fontsource-variable/jetbrains-mono@6.0.2'
+  - '@fontsource-variable/vazirmatn@6.0.2'
+  - '@fontsource-variable/arad@6.0.2'

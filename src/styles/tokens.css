@@ -1,0 +1,239 @@
+/* ==========================================================================
+   Ava — fonts, design tokens, shared primitives (equalizer, keyframes)
+   ========================================================================== */
+
+@font-face {
+  font-family: "Arad";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("../assets/fonts/arad-arabic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+D, U+20, U+A0, U+60C, U+615, U+61B, U+61F, U+621-63A, U+640-656, U+65A-65B,
+    U+660-671, U+674-675, U+679, U+67E, U+686, U+688, U+691, U+695, U+698, U+6A1, U+6A4, U+6A9-6AA,
+    U+6AF, U+6B5, U+6BA, U+6BE, U+6C0-6C3, U+6C6-6C7, U+6C9, U+6CC, U+6CE, U+6D2-6D5, U+6F0-6F9,
+    U+8AD, U+8BB-8BD, U+200C-200E, U+FB50-FB51, U+FB56-FB59, U+FB66-FB6D, U+FB7A-FB7D,
+    U+FB88-FB95, U+FB9E-FB9F, U+FBA2-FBB6, U+FBB9, U+FBC0, U+FBD7-FBDA, U+FBE2-FBE3, U+FBE8-FBE9,
+    U+FBFC-FBFF, U+FD3C-FD3F, U+FDF2, U+FDFC, U+FE70, U+FE72, U+FE74, U+FE76, U+FE78, U+FE7A,
+    U+FE7C, U+FE7E, U+FE80-FEFC;
+}
+
+@font-face {
+  font-family: "Arad";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("../assets/fonts/arad-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+D, U+20-5F, U+61-7E, U+A0, U+A2-A7, U+A9-AB, U+AE-B1, U+B5-B6, U+BB, U+D7, U+DF,
+    U+F7, U+2009, U+200B, U+2018-201A, U+201C-201E, U+2039-203A;
+}
+
+@font-face {
+  font-family: "Arad";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("../assets/fonts/arad-extra-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+200A, U+200F, U+221E, U+2260, U+2264-2265, U+E000, U+E002-E003, U+E006-E009,
+    U+E010, U+E021-E022, U+E024-E029, U+E030-E039, U+E040-E047, U+E054-E059, U+E060-E062,
+    U+E066-E067, U+E069, U+E070-E079, U+E080-E089, U+E090-E092, U+E094, U+E098-E099, U+E0A0, U+E0B5,
+    U+E0BF, U+E100-E109, U+E110-E118, U+E120-E128, U+E130, U+E1A0-E1A9, U+E1B0-E1B9, U+E1C0-E1C9,
+    U+E1D0-E1D9, U+E1E0-E1E4;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces — neutral charcoal, no tinted gradients */
+  --bg: #0e1014;
+  --sidebar: #111318;
+  --surface: #15171c;
+  --surface-2: #1b1e24;
+  --surface-3: #23272f;
+
+  /* Lines */
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.13);
+
+  /* Text */
+  --text: #eceef2;
+  --text-soft: #c3c8d1;
+  --muted: #8a919d;
+  --faint: #5f6672;
+
+  /* Accent — one restrained cobalt, used sparingly */
+  --accent: #3f7fff;
+  --accent-hover: #5a94ff;
+  --accent-strong: #79a8ff;
+  --accent-soft: rgba(63, 127, 255, 0.13);
+
+  /* Status */
+  --ok: #3ecf8e;
+  --warn: #e6aa4e;
+  --danger: #f06a6a;
+  --danger-soft: rgba(240, 106, 106, 0.1);
+
+  /* Shape */
+  --radius-sm: 7px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+
+  /* Type — Arad everywhere: Persian, Latin and digits share one voice */
+  --font-sans: "Arad", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+  --font-mono: "Arad", "Cascadia Mono", Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--accent-strong);
+}
+
+svg {
+  flex-shrink: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Shared keyframes
+   -------------------------------------------------------------------------- */
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.spin {
+  animation: spin 0.85s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Equalizer — 28 log-spaced spectrum bars (shared by overlay, mic test and lab)
+   -------------------------------------------------------------------------- */
+
+.eq {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  direction: ltr;
+  width: 100%;
+  height: 100%;
+}
+
+.eq-bar {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+}
+
+.eq-bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  transform: scaleY(var(--eq-scale, 0.2));
+  transform-origin: center center;
+  background: linear-gradient(180deg, #9fcbff 0%, #3b86ff 46%, #1c58d8 100%);
+  box-shadow: 0 0 10px rgba(47, 125, 255, 0.22);
+  transition:
+    transform 110ms linear,
+    background 260ms ease,
+    opacity 260ms ease;
+  will-change: transform;
+}
+
+.eq.is-live .eq-bar i {
+  transition:
+    transform 70ms linear,
+    background 260ms ease;
+}
+
+.eq.is-rest .eq-bar i {
+  opacity: 0.42;
+  box-shadow: none;
+}
+
+.eq-cyan .eq-bar i {
+  background: linear-gradient(180deg, #c2f2ff 0%, #43d3ff 48%, #1480cf 100%);
+  box-shadow: 0 0 10px rgba(56, 207, 255, 0.24);
+}
+
+.eq-soft .eq-bar i {
+  background: linear-gradient(180deg, rgba(160, 200, 255, 0.85) 0%, rgba(58, 122, 230, 0.55) 60%, rgba(30, 74, 160, 0.4) 100%);
+  box-shadow: none;
+}
+
+.eq.is-rest.eq-soft .eq-bar i {
+  opacity: 0.4;
+}

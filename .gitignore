@@ -1,0 +1,15 @@
+# Dependencies & build output
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Local tooling & secrets
+.opencode/
+.env
+.env.*
+*.log
+
+# OS noise
+.DS_Store
+Thumbs.db

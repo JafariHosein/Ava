@@ -1,0 +1,37 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="56" y1="32" x2="456" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1E5BFF"/>
+      <stop offset="0.55" stop-color="#0B2A7A"/>
+      <stop offset="1" stop-color="#050B18"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="256" y1="144" x2="256" y2="372" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#BFE6FF"/>
+      <stop offset="1" stop-color="#5CC8FF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(176 132) rotate(51) scale(330 330)">
+      <stop stop-color="#7DD3FC" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7DD3FC" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="124" fill="url(#bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="124" fill="url(#glow)"/>
+  <rect x="33" y="33" width="446" height="446" rx="116" stroke="#9BD7FF" stroke-opacity="0.28" stroke-width="4"/>
+  <g filter="url(#soft)" opacity="0.55">
+    <rect x="242" y="170" width="28" height="172" rx="14" fill="#38BDF8"/>
+  </g>
+  <g fill="url(#bar)">
+    <rect x="128" y="226" width="28" height="60" rx="14"/>
+    <rect x="170" y="186" width="28" height="140" rx="14"/>
+    <rect x="212" y="142" width="28" height="228" rx="14"/>
+    <rect x="254" y="176" width="28" height="160" rx="14"/>
+    <rect x="296" y="208" width="28" height="96" rx="14"/>
+    <rect x="338" y="238" width="28" height="36" rx="14" opacity="0.82"/>
+  </g>
+  <circle cx="400" cy="126" r="16" fill="#7DD3FC"/>
+  <circle cx="400" cy="126" r="30" stroke="#7DD3FC" stroke-opacity="0.38" stroke-width="5"/>
+</svg>

@@ -1,0 +1,754 @@
+/* ==========================================================================
+   Ava — dictation overlay (horizontal 500 × 116 / vertical 184 × 400,
+   transparent, click-through, scaled by the size preset)
+   ========================================================================== */
+
+html,
+body,
+#overlay-root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  overflow: hidden;
+}
+
+body.overlay-body {
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#overlay-root {
+  display: block;
+}
+
+/* The window itself is resized by the backend for each size preset; the stage keeps fixed
+   design dimensions and is scaled to fill it, so every size renders identically crisp. */
+.ov-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ov-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 500px;
+  height: 116px;
+  padding: 8px 8px 11px;
+  display: flex;
+  transform: translate(-50%, -50%) scale(var(--ov-scale, 1));
+  transform-origin: center center;
+}
+
+/* Left/right edges use a tall studio card instead of the horizontal pill. */
+.ov-stage.ov-vertical {
+  width: 184px;
+  height: 400px;
+  padding: 8px 9px 10px;
+}
+
+.ov-card {
+  --ov-accent: #4c92ff;
+  --ov-accent-strong: #a9ceff;
+  --ov-accent-soft: rgba(47, 125, 255, 0.16);
+  --ov-glow: rgba(47, 125, 255, 0.42);
+  --ov-orb-end: #123a8f;
+  --ov-bar-top: #9fcbff;
+  --ov-bar-mid: #3b86ff;
+  --ov-bar-bottom: #1c58d8;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 0 14px;
+  border-radius: 26px;
+  border: 1px solid rgba(92, 155, 255, 0.4);
+  background: linear-gradient(
+    180deg,
+    rgba(17, 29, 52, 0.97) 0%,
+    rgba(8, 13, 24, 0.985) 58%,
+    rgba(6, 10, 19, 0.99) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.02),
+    0 12px 26px -10px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(47, 125, 255, 0.1),
+    0 0 34px -12px rgba(47, 125, 255, 0.55);
+  overflow: hidden;
+  isolation: isolate;
+  animation: ov-card-in 220ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  transition:
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+.ov-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 26px;
+  right: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(190, 218, 255, 0.6), transparent);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.ov-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(130px 130px at calc(100% - 34px) 50%, var(--ov-glow), transparent 70%),
+    radial-gradient(240px 150px at 10% 130%, var(--ov-accent-soft), transparent 72%);
+  opacity: 0.9;
+}
+
+/* -------------------------------------------------------------------------- orb */
+
+.ov-orb {
+  position: relative;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+}
+
+.ov-orb-halo {
+  display: none;
+}
+
+.ov-orb-core {
+  position: relative;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  background: linear-gradient(145deg, var(--ov-bar-top) 0%, var(--ov-accent) 50%, var(--ov-orb-end) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -6px 10px -6px rgba(0, 0, 0, 0.35),
+    0 8px 20px -6px var(--ov-glow),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition:
+    background 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.ov-orb-ring {
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  border-radius: 18px;
+  border: 1.5px solid var(--ov-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ov-card[data-state="listening"] .ov-orb-ring {
+  animation: ov-ping 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+.ov-card[data-state="listening"] .ov-orb-ring-2 {
+  animation-delay: 0.9s;
+}
+
+.ov-card[data-state="listening"] .ov-orb-core {
+  animation: ov-core-pulse 1.8s ease-in-out infinite;
+}
+
+/* -------------------------------------------------------------------------- copy */
+
+.ov-copy {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  animation: ov-copy-in 260ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+
+.ov-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ov-title {
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: #f5f9ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-detail {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: #93a7c8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-timer {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ov-accent-strong);
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--ov-accent-soft);
+  border: 1px solid rgba(139, 173, 229, 0.16);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-live-tag {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--ov-accent-strong);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--ov-accent-soft);
+}
+
+/* -------------------------------------------------------------------------- visual */
+
+.ov-visual {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 150px;
+  width: 150px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ov-eq {
+  height: 44px;
+  gap: 2px;
+}
+
+.ov-eq .eq-bar i {
+  background: linear-gradient(180deg, var(--ov-bar-top) 0%, var(--ov-bar-mid) 50%, var(--ov-bar-bottom) 100%);
+  box-shadow: 0 0 12px var(--ov-glow);
+}
+
+.ov-eq.is-rest .eq-bar i {
+  opacity: 0.62;
+  box-shadow: none;
+}
+
+.ov-eq-static .eq-bar i {
+  opacity: 0.55;
+}
+
+.ov-eq.is-scanning .eq-bar {
+  animation: ov-scan 1.05s ease-in-out infinite;
+  animation-delay: calc(var(--eq-index, 0) * 32ms);
+}
+
+.ov-count {
+  font-family: var(--font-mono);
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ov-accent-strong);
+  text-shadow: 0 0 26px var(--ov-glow);
+  animation: ov-count-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+/* -------------------------------------------------------------------------- beam */
+
+.ov-beam {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+
+.ov-beam::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--ov-accent-strong), transparent);
+  transform: translateX(-120%);
+  animation: ov-beam 1.5s linear infinite;
+}
+
+.ov-card[data-state="listening"] .ov-beam,
+.ov-card[data-state="processing"] .ov-beam,
+.ov-card[data-state="retyping"] .ov-beam,
+.ov-card[data-state="countdown"] .ov-beam {
+  opacity: 0.95;
+}
+
+.ov-card[data-state="listening"] .ov-beam::after {
+  animation-duration: 2.4s;
+}
+
+.ov-card[data-state="countdown"] .ov-beam::after {
+  animation-duration: 1s;
+  animation-timing-function: ease-in-out;
+}
+
+/* -------------------------------------------------------------------------- state palettes */
+
+.ov-card[data-state="processing"],
+.ov-card[data-state="retyping"] {
+  --ov-accent: #38cfff;
+  --ov-accent-strong: #b6f0ff;
+  --ov-accent-soft: rgba(56, 207, 255, 0.14);
+  --ov-glow: rgba(56, 207, 255, 0.4);
+  --ov-orb-end: #0e5a8a;
+  --ov-bar-top: #bdf2ff;
+  --ov-bar-mid: #38cfff;
+  --ov-bar-bottom: #157fc9;
+  border-color: rgba(56, 207, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 12px 26px -10px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(56, 207, 255, 0.08),
+    0 0 34px -12px rgba(56, 207, 255, 0.5);
+}
+
+.ov-card[data-state="done"] {
+  --ov-accent: #34d399;
+  --ov-accent-strong: #a7f3d0;
+  --ov-accent-soft: rgba(52, 211, 153, 0.14);
+  --ov-glow: rgba(52, 211, 153, 0.38);
+  --ov-orb-end: #0c5c47;
+  --ov-bar-top: #a7f3d0;
+  --ov-bar-mid: #34d399;
+  --ov-bar-bottom: #12805f;
+  border-color: rgba(52, 211, 153, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 12px 26px -10px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(52, 211, 153, 0.08),
+    0 0 34px -12px rgba(52, 211, 153, 0.5);
+}
+
+.ov-card[data-state="copied"] {
+  --ov-accent: #38cfff;
+  --ov-accent-strong: #b6f0ff;
+  --ov-accent-soft: rgba(56, 207, 255, 0.14);
+  --ov-glow: rgba(56, 207, 255, 0.36);
+  --ov-orb-end: #0e5a8a;
+  --ov-bar-top: #bdf2ff;
+  --ov-bar-mid: #38cfff;
+  --ov-bar-bottom: #157fc9;
+  border-color: rgba(56, 207, 255, 0.34);
+}
+
+.ov-card[data-state="empty"] {
+  --ov-accent: #8094b8;
+  --ov-accent-strong: #d3def2;
+  --ov-accent-soft: rgba(139, 173, 229, 0.1);
+  --ov-glow: rgba(139, 173, 229, 0.22);
+  --ov-orb-end: #39465e;
+  --ov-bar-top: #b6c8e6;
+  --ov-bar-mid: #7b93bd;
+  --ov-bar-bottom: #45577a;
+  border-color: rgba(139, 173, 229, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 26px -10px rgba(0, 0, 0, 0.82);
+}
+
+.ov-card[data-state="short"],
+.ov-card[data-state="countdown"] {
+  --ov-accent: #f6b64b;
+  --ov-accent-strong: #ffe0a8;
+  --ov-accent-soft: rgba(246, 182, 75, 0.13);
+  --ov-glow: rgba(246, 182, 75, 0.34);
+  --ov-orb-end: #7a4a0c;
+  --ov-bar-top: #ffe0a8;
+  --ov-bar-mid: #f6b64b;
+  --ov-bar-bottom: #a56a14;
+  border-color: rgba(246, 182, 75, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 12px 26px -10px rgba(0, 0, 0, 0.82),
+    0 0 34px -14px rgba(246, 182, 75, 0.42);
+}
+
+.ov-card[data-state="error"] {
+  --ov-accent: #ff6b7a;
+  --ov-accent-strong: #ffc2c8;
+  --ov-accent-soft: rgba(255, 107, 122, 0.13);
+  --ov-glow: rgba(255, 107, 122, 0.36);
+  --ov-orb-end: #7a1a27;
+  --ov-bar-top: #ffc2c8;
+  --ov-bar-mid: #ff6b7a;
+  --ov-bar-bottom: #a12536;
+  border-color: rgba(255, 107, 122, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 12px 26px -10px rgba(0, 0, 0, 0.82),
+    0 0 34px -12px rgba(255, 107, 122, 0.5);
+}
+
+/* -------------------------------------------------------------------------- vertical layout */
+
+.ov-vertical .ov-card {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0;
+  padding: 22px 13px 17px;
+  border-radius: 32px;
+}
+
+.ov-vertical .ov-card::before {
+  left: 36px;
+  right: 36px;
+}
+
+.ov-vertical .ov-ambient {
+  background:
+    radial-gradient(130px 130px at 50% 62px, var(--ov-glow), transparent 70%),
+    radial-gradient(210px 190px at 50% 102%, var(--ov-accent-soft), transparent 72%);
+}
+
+.ov-vertical .ov-orb {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+}
+
+.ov-vertical .ov-orb-halo {
+  display: block;
+  position: absolute;
+  inset: -19px;
+  z-index: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ov-accent-soft);
+  background: radial-gradient(circle at 50% 42%, var(--ov-glow), transparent 68%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.ov-vertical .ov-orb-core {
+  width: 58px;
+  height: 58px;
+  border-radius: 19px;
+}
+
+.ov-vertical .ov-orb-core svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ov-vertical .ov-orb-ring {
+  border-radius: 22px;
+}
+
+.ov-vertical .ov-copy {
+  flex: 0 0 auto;
+  width: 100%;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  margin-top: 15px;
+}
+
+.ov-vertical .ov-title-row {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  width: 100%;
+}
+
+.ov-vertical .ov-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.ov-vertical .ov-detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  font-size: 10.8px;
+  line-height: 1.7;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.ov-vertical .ov-live-tag {
+  display: none;
+}
+
+.ov-vertical .ov-timer {
+  font-size: 10px;
+  padding: 1px 9px;
+  border-radius: 999px;
+}
+
+.ov-vertical .ov-visual {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Soft stage light behind the voiceprint. */
+.ov-vertical .ov-visual::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 196px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ov-accent-soft), transparent 78%);
+  opacity: 0.85;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.ov-vertical .ov-count {
+  font-size: 60px;
+  animation: ov-count-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.ov-vertical .ov-beam {
+  left: 36px;
+  right: 36px;
+}
+
+/* -------------------------------------------------------------------------- vertical meter */
+
+.veq {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 132px;
+  height: 185px;
+  direction: ltr;
+}
+
+.ov-vertical .ov-veq {
+  margin: 0 auto;
+}
+
+.veq-row {
+  flex: 0 0 5px;
+  height: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Each row is a centered bar: bright at its core, deeper at the tips as it stretches. */
+.veq-row i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--ov-bar-bottom) 0%,
+    var(--ov-bar-mid) 28%,
+    var(--ov-bar-top) 50%,
+    var(--ov-bar-mid) 72%,
+    var(--ov-bar-bottom) 100%
+  );
+  box-shadow: 0 0 12px var(--ov-glow);
+  transform: scaleX(var(--veq-scale, 0.3));
+  transform-origin: center center;
+  will-change: transform;
+  transition:
+    opacity 260ms ease,
+    background 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.veq-mode-live .veq-row i {
+  opacity: 0.96;
+}
+
+/* Resting states (done, short, errors…) leave a quiet tinted spindle. */
+.veq-mode-rest .veq-row i {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ov-bar-mid) 26%,
+    var(--ov-bar-top) 50%,
+    var(--ov-bar-mid) 74%,
+    transparent 100%
+  );
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+/* Processing: a soft pulse travels from the middle row out to the tips. */
+.veq-mode-busy .veq-row i {
+  opacity: 0.9;
+  animation: veq-scan 1.3s ease-in-out infinite;
+  animation-delay: var(--veq-delay, 0s);
+}
+
+/* -------------------------------------------------------------------------- keyframes */
+
+@keyframes ov-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ov-copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ov-ping {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.75;
+  }
+  80%,
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes ov-core-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.055);
+  }
+}
+
+@keyframes ov-scan {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scaleY(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes veq-scan {
+  0%,
+  100% {
+    transform: scaleX(0.24);
+    opacity: 0.4;
+  }
+  45% {
+    transform: scaleX(0.94);
+    opacity: 1;
+  }
+}
+
+@keyframes ov-count-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ov-beam {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-card,
+  .ov-copy,
+  .ov-count {
+    animation: none;
+  }
+  .ov-orb-ring,
+  .ov-orb-core,
+  .ov-eq.is-scanning .eq-bar,
+  .veq-mode-busy .veq-row i,
+  .ov-beam::after {
+    animation: none;
+  }
+}

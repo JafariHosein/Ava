@@ -1,0 +1,85 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Ava",
+  "version": "1.0.0",
+  "identifier": "ir.ava.dictation",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "آوا",
+        "width": 760,
+        "height": 640,
+        "minWidth": 700,
+        "minHeight": 540,
+        "center": true,
+        "resizable": true,
+        "decorations": false,
+        "shadow": true,
+        "visible": false,
+        "theme": "Dark",
+        "backgroundColor": "#0e1014"
+      },
+      {
+        "label": "overlay",
+        "title": "Ava Overlay",
+        "url": "overlay.html",
+        "width": 500,
+        "height": 116,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "visible": false,
+        "shadow": false,
+        "center": false,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src ipc: http://ipc.localhost",
+      "devCsp": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "category": "Productivity",
+    "shortDescription": "تبدیل آفلاین گفتار فارسی به متن",
+    "longDescription": "آوا با مدل سبک و آفلاین TinyASR گفتار فارسی شما را در هر برنامه‌ای به متن تبدیل می‌کند.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": ["resources/models/*"],
+    "linux": {
+      "deb": {
+        "depends": ["libasound2"]
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFFRkMxOUQ4QjVCRjNEMTcKUldRWFBiKzEyQm44SHZJanV1Y1ZRaHE0US9TVXQrK2wxUFo4UVE2ak9FUExwMU9Bbk5GTjIxTVAK",
+      "endpoints": [
+        "https://github.com/JafariHosein/Ava/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}
