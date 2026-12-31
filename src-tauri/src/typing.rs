@@ -111,8 +111,9 @@ mod platform {
     /// keysym and sending a press/release pair.
     pub fn type_text(text: &str) -> Result<(), String> {
         use x11rb::connection::Connection;
-        use x11rb::protocol::xproto::ConnectionExt as XprotoExt;
-        use x11rb::protocol::xtest::ConnectionExt as XtestExt;
+        use x11rb::protocol::xproto::ConnectionExt as _;
+        use x11rb::protocol::xtest::ConnectionExt as _;
+        use x11rb::wrapper::ConnectionExt as _;
 
         if std::env::var_os("DISPLAY").is_none() {
             return Err("نشست گرافیکی X11 در دسترس نیست (روی Wayland کار نمی‌کنه).".to_string());
@@ -162,8 +163,12 @@ mod platform {
             let keysym = unicode_keysym(ch);
             let mapping_result = conn
                 .change_keyboard_mapping(1, keycode, 4, &[keysym, keysym, keysym, keysym])
-                .and_then(|cookie| cookie.check())
-                .map_err(|e| format!("عوض کردن نقشهٔ کلید X11 نشد: {e}"));
+                .map_err(|e| format!("عوض کردن نقشهٔ کلید X11 نشد: {e}"))
+                .and_then(|cookie| {
+                    cookie
+                        .check()
+                        .map_err(|e| format!("عوض کردن نقشهٔ کلید X11 نشد: {e}"))
+                });
             if let Err(err) = mapping_result {
                 result = Err(err);
                 break;
@@ -177,11 +182,13 @@ mod platform {
 
             let press = conn
                 .xtest_fake_input(KEY_PRESS, keycode, 0, root, 0, 0, 0)
-                .and_then(|cookie| cookie.check());
+                .map_err(|e| e.to_string())
+                .and_then(|cookie| cookie.check().map_err(|e| e.to_string()));
             let release = conn
                 .xtest_fake_input(KEY_RELEASE, keycode, 0, root, 0, 0, 0)
-                .and_then(|cookie| cookie.check());
-            let synced = conn.sync();
+                .map_err(|e| e.to_string())
+                .and_then(|cookie| cookie.check().map_err(|e| e.to_string()));
+            let synced = conn.sync().map_err(|e| e.to_string());
             if let Err(e) = press.and(release).and(synced) {
                 result = Err(format!("فرستادن کلید به X11 نشد: {e}"));
                 break;
