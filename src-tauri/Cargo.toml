@@ -1,6 +1,6 @@
 [package]
 name = "ava"
-version = "1.0.0"
+version = "1.1.0"
 description = "Ava — offline Persian speech-to-text dictation powered by TinyASR"
 authors = ["Ava contributors"]
 edition = "2021"

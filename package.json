@@ -1,7 +1,7 @@
 {
   "name": "ava-voice",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "آوا — تبدیل آفلاین گفتار فارسی به متن با TinyASR",
   "type": "module",
   "scripts": {
