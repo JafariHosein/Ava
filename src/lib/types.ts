@@ -1,8 +1,10 @@
 export type OverlaySize = "compact" | "medium" | "large";
 export type OverlayPosition = "bottom" | "top" | "left" | "right";
+export type HotkeyMode = "hold" | "toggle";
 
 export interface Settings {
   hotkey: string;
+  hotkeyMode: HotkeyMode;
   microphoneId: string | null;
   microphoneName: string | null;
   typeEnabled: boolean;
@@ -13,6 +15,7 @@ export interface Settings {
 }
 
 export interface PreferencesPatch {
+  hotkeyMode: HotkeyMode;
   microphoneId: string | null;
   microphoneName: string | null;
   typeEnabled: boolean;

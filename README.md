@@ -49,11 +49,6 @@ pnpm app:build    # ساخت نصب‌کننده / AppImage
 
 - `src/` — رابط کاربری (React + TypeScript + Vite)
 - `src-tauri/` — هستهٔ برنامه (Rust + Tauri): ضبط صدا، موتور TinyASR، میانبر سراسری، تایپ و آپدیت
-- `.github/workflows/release.yml` — ساخت خودکار نسخه‌ها برای ویندوز و لینوکس
-
-## انتشار و آپدیت خودکار
-
-هر push روی شاخهٔ `main` ورک‌فلوی `Release` رو اجرا می‌کنه: نصب‌کنندهٔ ویندوز (NSIS) و AppImage لینوکس رو می‌سازه، Release با تگ `v<نسخه>` می‌سازه و `latest.json` امضاشده رو کنار فایل‌ها می‌ذاره. برای نسخهٔ جدید فقط عدد نسخه رو در `package.json`، `src-tauri/Cargo.toml` و `src-tauri/tauri.conf.json` بالا ببر و push کن.
 
 ## مجوز
 

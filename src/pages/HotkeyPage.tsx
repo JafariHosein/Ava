@@ -1,7 +1,12 @@
 import { Info } from "lucide-react";
 import { HotkeyRecorder } from "../components/HotkeyRecorder";
 import { Switch } from "../components/Switch";
-import type { PlatformInfo, PreferencesPatch, Settings } from "../lib/types";
+import type { HotkeyMode, PlatformInfo, PreferencesPatch, Settings } from "../lib/types";
+
+const MODE_OPTIONS: { id: HotkeyMode; label: string }[] = [
+  { id: "hold", label: "نگه‌داشتن" },
+  { id: "toggle", label: "تک‌زدن" },
+];
 
 interface HotkeyPageProps {
   settings: Settings;
@@ -25,16 +30,17 @@ export function HotkeyPage({
   onHotkeyChange,
 }: HotkeyPageProps) {
   const currentAccelerator = hotkeyStatus.accelerator ?? settings.hotkey;
-  const osLabel =
-    platform.os === "windows" ? "ویندوز" : platform.os === "linux" ? "لینوکس" : platform.os;
+  const mode = settings.hotkeyMode;
+  const isToggle = mode === "toggle";
 
   return (
     <div className="page">
       <header className="page-head">
         <h1>میانبر و تایپ</h1>
         <p className="page-lead">
-          میانبر رو تو هر برنامه‌ای نگه دار، فارسی حرف بزن و ولش کن؛ آوا صدات رو همین‌جا روی
-          رایانه‌ت تبدیل به متن می‌کنه.
+          {isToggle
+            ? "تو هر برنامه‌ای میانبر رو بزن، فارسی حرف بزن و دوباره بزن؛ آوا صدات رو همین‌جا روی رایانه‌ت تبدیل به متن می‌کنه."
+            : "میانبر رو تو هر برنامه‌ای نگه دار، فارسی حرف بزن و ولش کن؛ آوا صدات رو همین‌جا روی رایانه‌ت تبدیل به متن می‌کنه."}
         </p>
       </header>
 
@@ -43,15 +49,51 @@ export function HotkeyPage({
           accelerator={currentAccelerator}
           registered={hotkeyStatus.registered}
           error={hotkeyStatus.error}
+          mode={mode}
           busy={prefsBusy}
           onChange={onHotkeyChange}
         />
+
+        <div className="recorder-mode">
+          <div className="recorder-mode-copy">
+            <span className="recorder-mode-title">روش فعال شدن میانبر</span>
+            <span className="recorder-mode-desc">
+              {isToggle
+                ? "یه بار بزن تا ضبط شروع شه؛ دوباره بزن تا تموم شه و متن نوشته شه."
+                : "تا وقتی میانبر رو نگه داشتی ضبط می‌شه؛ با ول کردنش متن نوشته می‌شه."}
+            </span>
+          </div>
+          <div
+            className="segmented recorder-mode-seg"
+            role="radiogroup"
+            aria-label="روش فعال شدن میانبر"
+          >
+            {MODE_OPTIONS.map((option) => {
+              const selected = mode === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className={`segment ${selected ? "is-active" : ""}`}
+                  disabled={prefsBusy}
+                  onClick={() => {
+                    if (!selected) void onUpdatePreferences({ hotkeyMode: option.id });
+                  }}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
       <p className="note">
         می‌تونی به‌جای ترکیب کلیدها، فقط <kbd className="inline-key">Ctrl راست</kbd>،{" "}
         <kbd className="inline-key">Alt راست</kbd> یا <kbd className="inline-key">Shift راست</kbd>{" "}
         رو هم تنهایی ثبت کنی. پنل شناور موقع دیکته فوکوس رو نمی‌گیره؛ پس متن دقیقاً تو همون
-        برنامه‌ای تایپ می‌شه که توش میانبر رو نگه داشتی.
+        برنامه‌ای تایپ می‌شه که توش میانبر رو {isToggle ? "زدی" : "نگه داشتی"}.
       </p>
 
       <section className="section">
@@ -113,36 +155,18 @@ export function HotkeyPage({
           </div>
         </div>
 
-        <dl className="facts">
-          <div>
-            <dt>روش تایپ</dt>
-            <dd>{platform.typingMethod}</dd>
+        {platform.notes.length > 0 ? (
+          <div className="callout callout-warning" role="note">
+            <Info size={16} />
+            <div>
+              <strong>نکتهٔ لینوکس</strong>
+              {platform.notes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+            </div>
           </div>
-          <div>
-            <dt>سیستم‌عامل</dt>
-            <dd>
-              {osLabel}
-              {platform.session && platform.session !== "desktop" ? ` • ${platform.session}` : ""}
-            </dd>
-          </div>
-          <div>
-            <dt>Tray</dt>
-            <dd>کلیک روی آیکون آوا تو Tray پنجره رو باز می‌کنه؛ بستن پنجره هم آوا رو نمی‌بنده.</dd>
-          </div>
-        </dl>
+        ) : null}
       </section>
-
-      {platform.notes.length > 0 ? (
-        <div className="callout callout-warning" role="note">
-          <Info size={16} />
-          <div>
-            <strong>نکتهٔ لینوکس</strong>
-            {platform.notes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

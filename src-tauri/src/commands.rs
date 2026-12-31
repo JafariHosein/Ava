@@ -1,7 +1,7 @@
 //! Tauri commands exposed to the settings window and overlay.
 
 use crate::audio::{list_microphones as enumerate_microphones, ActiveMicrophone, MicrophoneInfo};
-use crate::config::{save_settings, PreferencesPatch, Settings};
+use crate::config::{save_settings, HotkeyMode, PreferencesPatch, Settings};
 use crate::decode::decode_audio_file;
 use crate::engine::{EngineStatus, Transcript, BEAM_WIDTH};
 use crate::history::HistoryEntry;
@@ -123,6 +123,12 @@ pub async fn set_preferences(
                 format!("خاموش کردن اجرای خودکار نشد: {e}")
             }
         })?;
+    }
+
+    if let Some(raw) = patch.hotkey_mode.as_deref() {
+        if let Some(mode) = HotkeyMode::parse_strict(raw) {
+            next.hotkey_mode = mode.canonical().to_string();
+        }
     }
 
     let previous_overlay_size = next.overlay_size.clone();

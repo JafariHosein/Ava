@@ -996,6 +996,49 @@ body {
   animation: pulse-dot 1.3s ease-in-out infinite;
 }
 
+.recorder-mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+.recorder-mode-copy {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recorder-mode-title {
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.recorder-mode-desc {
+  font-size: 12px;
+  line-height: 1.85;
+  color: var(--muted);
+}
+
+.recorder-mode-seg {
+  flex-shrink: 0;
+}
+
+.recorder-mode-seg .segment {
+  justify-content: center;
+  min-width: 86px;
+  padding: 0 14px;
+  font-weight: 550;
+}
+
 .keycaps {
   display: flex;
   align-items: center;
@@ -1871,8 +1914,12 @@ button.list-row:not(:disabled):hover {
     color 120ms ease;
 }
 
-.segment:hover {
+.segment:not(:disabled):hover {
   color: var(--text-soft);
+}
+
+.segment:disabled {
+  opacity: 0.55;
 }
 
 .segment.is-active {

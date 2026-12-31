@@ -1,9 +1,9 @@
-//! Hold-to-talk dictation flow, overlay state transitions and history re-typing.
+//! Hotkey dictation flow (hold or toggle), overlay state transitions and history re-typing.
 
 use crate::audio::{
     spawn_level_emitter, to_asr_samples, Recorder, MIN_RECORD_SECONDS, TARGET_SAMPLE_RATE,
 };
-use crate::config::Settings;
+use crate::config::{HotkeyMode, Settings};
 use crate::engine::BEAM_WIDTH;
 use crate::overlay::{show_overlay, OverlayPayload};
 use crate::runtime::{Phase, RecordingSession, Runtime};
@@ -18,9 +18,9 @@ const RETYPE_COUNTDOWN_SECS: u8 = 3;
 
 static HOTKEY_TX: OnceLock<Sender<bool>> = OnceLock::new();
 
-/// Starts the single worker that serializes hold-to-talk press/release events. Keeping the
-/// flow off the main thread means blocking joins on level-meter threads can never wait on
-/// the event loop that is needed to evaluate their last JS event.
+/// Starts the single worker that serializes hotkey press/release events. Keeping the flow
+/// off the main thread means blocking joins on level-meter threads can never wait on the
+/// event loop that is needed to evaluate their last JS event.
 pub fn init_dispatcher(app: &AppHandle) -> Result<(), String> {
     let (tx, rx) = mpsc::channel::<bool>();
     HOTKEY_TX
@@ -45,11 +45,23 @@ pub fn dispatch_hotkey(pressed: bool) {
     }
 }
 
-/// Handles one press/release edge on the dispatcher thread: starts capture on press and hands
-/// recording, transcription and typing to worker threads.
+/// Handles one press/release edge on the dispatcher thread. In hold mode pressing starts
+/// capture and releasing stops it; in toggle mode only key-down edges act, flipping between
+/// recording and idle. Recording, transcription and typing run on worker threads.
 fn handle_hotkey(app: &AppHandle, pressed: bool) {
     let runtime = app.state::<Runtime>();
     if runtime.is_hotkey_capture_active() {
+        return;
+    }
+    if runtime.settings_snapshot().hotkey_mode() == HotkeyMode::Toggle {
+        if !pressed {
+            return;
+        }
+        if runtime.is_recording() {
+            stop_dictation(app);
+        } else {
+            start_dictation(app);
+        }
         return;
     }
     if pressed {
@@ -83,6 +95,11 @@ fn start_dictation(app: &AppHandle) {
     }
 
     let settings = runtime.settings_snapshot();
+    let hotkey_mode = settings.hotkey_mode();
+    let listening_hint = match hotkey_mode {
+        HotkeyMode::Toggle => "برای تموم شدن دوباره بزن",
+        HotkeyMode::Hold => "تموم شد ولش کن",
+    };
     let recorder = match Recorder::start(settings.microphone_id.as_deref()) {
         Ok(recorder) => recorder,
         Err(message) => {
@@ -108,13 +125,18 @@ fn start_dictation(app: &AppHandle) {
         recorder,
         level_stop,
         level_thread,
+        hotkey_mode,
     });
     drop(phase);
 
     show_overlay(
         app,
         &runtime.overlay,
-        OverlayPayload::new("listening", "گوش می‌دم...", Some("تموم شد ولش کن".to_string())),
+        OverlayPayload::new(
+            "listening",
+            "گوش می‌دم...",
+            Some(listening_hint.to_string()),
+        ),
         None,
     );
 }
@@ -177,6 +199,7 @@ fn finish_with_overlay(
 }
 
 fn finish_dictation(app: AppHandle, session: RecordingSession) {
+    let hotkey_mode = session.hotkey_mode;
     session.level_stop.store(true, Ordering::SeqCst);
     if let Some(thread) = session.level_thread {
         let _ = thread.join();
@@ -197,14 +220,14 @@ fn finish_dictation(app: AppHandle, session: RecordingSession) {
         return;
     }
     if duration_s < MIN_RECORD_SECONDS || samples.is_empty() {
+        let short_hint = match hotkey_mode {
+            HotkeyMode::Toggle => "یه‌کم بیشتر حرف بزن و واضح‌تر بگو.",
+            HotkeyMode::Hold => "کلید رو یه‌کم بیشتر نگه دار و واضح‌تر حرف بزن.",
+        };
         finish_with_overlay(
             &app,
             &runtime,
-            OverlayPayload::new(
-                "short",
-                "یه‌کم کم بود!",
-                Some("کلید رو یه‌کم بیشتر نگه دار و واضح‌تر حرف بزن.".to_string()),
-            ),
+            OverlayPayload::new("short", "یه‌کم کم بود!", Some(short_hint.to_string())),
             Some(2400),
         );
         return;

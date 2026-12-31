@@ -21,6 +21,7 @@
         "minHeight": 540,
         "center": true,
         "resizable": true,
+        "maximizable": false,
         "decorations": false,
         "shadow": true,
         "visible": false,

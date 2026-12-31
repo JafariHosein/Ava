@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ChevronsDown, Copy, Minus, Square, X } from "lucide-react";
+import { ChevronsDown, Minus, X } from "lucide-react";
 import type { EngineStatus } from "../lib/types";
 import { LogoMark } from "./Logo";
 
@@ -33,52 +32,17 @@ interface TitleBarProps {
 /**
  * Frameless-window chrome drawn inside the webview. The bar is LTR so the window buttons sit
  * in the familiar top-right corner (brand on the left). The whole bar drags the window
- * (`deep` lets decorative children drag while real buttons still click) and a double click
- * toggles maximize through Tauri's built-in drag script.
+ * (`deep` lets decorative children drag while real buttons still click). There is no
+ * maximize/fullscreen control: double clicks are swallowed before Tauri's built-in drag
+ * script could toggle maximize, and the window itself is configured as non-maximizable.
  */
 export function TitleBar({ engineStatus, onHideToTray }: TitleBarProps) {
-  const [maximized, setMaximized] = useState(false);
   const tone = engineTone(engineStatus);
   const label = engineLabel(engineStatus);
-
-  useEffect(() => {
-    let disposed = false;
-    let unlisten: (() => void) | null = null;
-    const win = getCurrentWindow();
-
-    const sync = () => {
-      win
-        .isMaximized()
-        .then((value) => {
-          if (!disposed) setMaximized(value);
-        })
-        .catch(() => undefined);
-    };
-
-    sync();
-    win
-      .onResized(sync)
-      .then((fn) => {
-        if (disposed) fn();
-        else unlisten = fn;
-      })
-      .catch(() => undefined);
-
-    return () => {
-      disposed = true;
-      if (unlisten) unlisten();
-    };
-  }, []);
 
   const minimize = () => {
     void getCurrentWindow()
       .minimize()
-      .catch(() => undefined);
-  };
-
-  const toggleMaximize = () => {
-    void getCurrentWindow()
-      .toggleMaximize()
       .catch(() => undefined);
   };
 
@@ -90,7 +54,13 @@ export function TitleBar({ engineStatus, onHideToTray }: TitleBarProps) {
   };
 
   return (
-    <header className="titlebar" data-tauri-drag-region="deep">
+    <header
+      className="titlebar"
+      data-tauri-drag-region="deep"
+      onMouseDown={(event) => {
+        if (event.detail === 2) event.stopPropagation();
+      }}
+    >
       <div className="titlebar-brand">
         <LogoMark size={18} className="titlebar-mark" />
         <span className="titlebar-name">آوا</span>
@@ -130,15 +100,6 @@ export function TitleBar({ engineStatus, onHideToTray }: TitleBarProps) {
             title="کوچیک کردن"
           >
             <Minus size={15} strokeWidth={1.9} />
-          </button>
-          <button
-            type="button"
-            className="win-btn"
-            onClick={toggleMaximize}
-            aria-label={maximized ? "برگردوندن اندازهٔ پنجره" : "بزرگ کردن پنجره"}
-            title={maximized ? "برگردوندن اندازه" : "بزرگ کردن"}
-          >
-            {maximized ? <Copy size={13} strokeWidth={1.8} /> : <Square size={11.5} strokeWidth={2} />}
           </button>
           <button
             type="button"

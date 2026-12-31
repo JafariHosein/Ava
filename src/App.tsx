@@ -341,6 +341,7 @@ export default function App() {
     async (changes: Partial<PreferencesPatch>): Promise<boolean> => {
       if (!settings) return false;
       const patch: PreferencesPatch = {
+        hotkeyMode: changes.hotkeyMode ?? settings.hotkeyMode,
         microphoneId:
           changes.microphoneId !== undefined ? changes.microphoneId : settings.microphoneId,
         microphoneName:

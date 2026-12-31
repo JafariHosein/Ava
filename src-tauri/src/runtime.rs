@@ -3,7 +3,7 @@
 use crate::audio::{
     spawn_level_emitter, to_asr_samples, ActiveMicrophone, Recorder, MIN_RECORD_SECONDS,
 };
-use crate::config::{Paths, Settings};
+use crate::config::{HotkeyMode, Paths, Settings};
 use crate::engine::EngineHandle;
 use crate::history::{HistoryEntry, HistoryStore};
 use crate::overlay::OverlayController;
@@ -89,6 +89,8 @@ pub struct RecordingSession {
     pub recorder: Recorder,
     pub level_stop: Arc<AtomicBool>,
     pub level_thread: Option<JoinHandle<()>>,
+    /// Mode that started this recording, used for the finished/too-short overlay copy.
+    pub hotkey_mode: HotkeyMode,
 }
 
 pub enum Phase {
@@ -186,6 +188,13 @@ impl Runtime {
         self.phase
             .lock()
             .map(|p| matches!(*p, Phase::Idle))
+            .unwrap_or(false)
+    }
+
+    pub fn is_recording(&self) -> bool {
+        self.phase
+            .lock()
+            .map(|p| matches!(*p, Phase::Recording(_)))
             .unwrap_or(false)
     }
 

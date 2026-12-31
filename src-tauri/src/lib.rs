@@ -138,6 +138,11 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if window.label() == "main" {
+                // Ava is a compact panel, not a full-screen app: if the window manager
+                // maximizes it anyway (snap shortcut, edge drag, ...), put it back at once.
+                if matches!(event, WindowEvent::Resized(_)) && window.is_maximized().unwrap_or(false) {
+                    let _ = window.unmaximize();
+                }
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     // Closing the settings window hides it to the tray; use the tray menu
                     // or the quit action to exit the app.

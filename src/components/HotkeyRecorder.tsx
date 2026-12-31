@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle, Loader, RotateCcw } from "lucide-react";
 import { api, errorMessage } from "../lib/api";
+import type { HotkeyMode } from "../lib/types";
 import {
   DEFAULT_HOTKEY,
   buildAccelerator,
@@ -22,6 +23,7 @@ interface HotkeyRecorderProps {
   accelerator: string;
   registered: boolean;
   error: string | null;
+  mode: HotkeyMode;
   busy?: boolean;
   onChange: (accelerator: string) => Promise<void>;
 }
@@ -30,6 +32,7 @@ export function HotkeyRecorder({
   accelerator,
   registered,
   error,
+  mode,
   busy = false,
   onChange,
 }: HotkeyRecorderProps) {
@@ -224,7 +227,9 @@ export function HotkeyRecorder({
               <p className="recorder-hint">
                 {capturing
                   ? "دارم ثبتش می‌کنم…"
-                  : "کلیدها رو با هم نگه دار، حرف بزن و ول کن."}
+                  : mode === "toggle"
+                    ? "کلیدها رو با هم بزن؛ بعد از ثبت، هر بار زدن میانبر ضبط رو شروع یا تموم می‌کنه."
+                    : "کلیدها رو با هم نگه دار، حرف بزن و ول کن."}
               </p>
             </>
           )}

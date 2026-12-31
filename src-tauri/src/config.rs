@@ -4,11 +4,42 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
 pub const DEFAULT_HOTKEY: &str = "control+alt+Space";
+pub const DEFAULT_HOTKEY_MODE: &str = "hold";
 pub const DEFAULT_OVERLAY_SIZE: &str = "medium";
 pub const DEFAULT_OVERLAY_POSITION: &str = "bottom";
 
+/// How the global hotkey starts and stops a dictation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HotkeyMode {
+    /// Record while the hotkey is held; stop and transcribe on release.
+    Hold,
+    /// Press once to start recording; press again to stop and transcribe.
+    Toggle,
+}
+
+impl HotkeyMode {
+    pub fn parse_strict(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "hold" => Some(Self::Hold),
+            "toggle" => Some(Self::Toggle),
+            _ => None,
+        }
+    }
+
+    pub fn canonical(self) -> &'static str {
+        match self {
+            Self::Hold => "hold",
+            Self::Toggle => "toggle",
+        }
+    }
+}
+
 fn default_true() -> bool {
     true
+}
+
+fn default_hotkey_mode() -> String {
+    DEFAULT_HOTKEY_MODE.to_string()
 }
 
 fn default_overlay_size() -> String {
@@ -26,6 +57,9 @@ pub struct Settings {
     /// Canonical accelerator understood by `global-hotkey`, e.g. `control+alt+Space`.
     #[serde(default = "default_hotkey")]
     pub hotkey: String,
+    /// Hotkey behaviour: `hold` (record while held) or `toggle` (press once to start, again to stop).
+    #[serde(default = "default_hotkey_mode")]
+    pub hotkey_mode: String,
     /// Stable cpal device id. `None` means the system default input device.
     #[serde(default)]
     pub microphone_id: Option<String>,
@@ -57,6 +91,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hotkey: default_hotkey(),
+            hotkey_mode: default_hotkey_mode(),
             microphone_id: None,
             microphone_name: None,
             type_enabled: true,
@@ -68,10 +103,19 @@ impl Default for Settings {
     }
 }
 
+impl Settings {
+    pub fn hotkey_mode(&self) -> HotkeyMode {
+        HotkeyMode::parse_strict(&self.hotkey_mode).unwrap_or(HotkeyMode::Hold)
+    }
+}
+
 /// Preferences that can be changed without touching the global hotkey.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PreferencesPatch {
+    /// Optional so callers that predate toggle mode keep the current behaviour.
+    #[serde(default)]
+    pub hotkey_mode: Option<String>,
     #[serde(default)]
     pub microphone_id: Option<String>,
     #[serde(default)]
@@ -195,6 +239,7 @@ mod tests {
 
         let custom = Settings {
             hotkey: "shift+F9".into(),
+            hotkey_mode: "toggle".into(),
             microphone_id: Some("wasapi:mic-1".into()),
             microphone_name: Some("Microphone (USB)".into()),
             type_enabled: false,
@@ -210,6 +255,8 @@ mod tests {
         fs::write(&path, r#"{"hotkey":"control+shift+KeyD"}"#).unwrap();
         let partial = load_settings(&path);
         assert_eq!(partial.hotkey, "control+shift+KeyD");
+        assert_eq!(partial.hotkey_mode, "hold");
+        assert_eq!(partial.hotkey_mode(), HotkeyMode::Hold);
         assert!(partial.type_enabled);
         assert!(partial.append_space);
         assert!(!partial.launch_at_startup);
@@ -217,5 +264,15 @@ mod tests {
         assert_eq!(partial.overlay_position, "bottom");
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn parses_hotkey_modes() {
+        assert_eq!(HotkeyMode::parse_strict("hold"), Some(HotkeyMode::Hold));
+        assert_eq!(HotkeyMode::parse_strict(" TOGGLE "), Some(HotkeyMode::Toggle));
+        assert_eq!(HotkeyMode::parse_strict("other"), None);
+        assert_eq!(HotkeyMode::Hold.canonical(), "hold");
+        assert_eq!(HotkeyMode::Toggle.canonical(), "toggle");
+        assert_eq!(Settings::default().hotkey_mode(), HotkeyMode::Hold);
     }
 }
